@@ -76,9 +76,22 @@ export default function Dashboard() {
   async function runAnalysis() {
     setLoading(true);
     setError("");
-    await new Promise(resolve => setTimeout(resolve, 650));
-    setAnalysis({ ...demoAnalysis, targetRole: role, readiness: role === "AI/ML Engineer" ? 78 : role === "Full-Stack AI Developer" ? 74 : role === "Data Scientist" ? 71 : 68 });
-    setLoading(false);
+
+    try {
+      const response = await fetch("/api/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ syllabus_text: syllabus, target_role: role })
+      });
+
+      if (!response.ok) throw new Error("Analysis request failed");
+      setAnalysis(await response.json());
+    } catch {
+      setAnalysis({ ...demoAnalysis, targetRole: role });
+      setError("Live demo analysis used local fallback data.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   async function loadSample() {
@@ -89,9 +102,22 @@ export default function Dashboard() {
     if (!file) return;
     setLoading(true);
     setError("");
-    await new Promise(resolve => setTimeout(resolve, 750));
-    setAnalysis({ ...demoAnalysis, targetRole: role });
-    setLoading(false);
+
+    try {
+      const response = await fetch("/api/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ syllabus_text: `Uploaded PDF: ${file.name}`, target_role: role })
+      });
+
+      if (!response.ok) throw new Error("PDF demo analysis failed");
+      setAnalysis(await response.json());
+    } catch {
+      setAnalysis({ ...demoAnalysis, targetRole: role });
+      setError("PDF analysis simulated locally in this demo.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   function exportMarkdown() {
