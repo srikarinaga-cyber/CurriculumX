@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { CurriculumProvider } from "@/context/CurriculumContext";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -13,17 +14,24 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "CurriculumX — Academic & Career Intelligence",
-  description: "Analyze academic syllabi against real-world industry skill requirements.",
+  title: "CurriculumX — Academic Syllabus Intelligence & Career Roadmap",
+  description:
+    "AI-powered academic syllabus parsing, skill-gap mapping, personalized career roadmaps, and structured research benchmark export.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
   return (
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        <CurriculumProvider>{children}</CurriculumProvider>
+      </body>
     </html>
   );
 }
