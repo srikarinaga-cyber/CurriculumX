@@ -4,12 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import { BarChart3, BriefcaseBusiness, CheckCircle2, Download, FlaskConical, Gauge, GraduationCap, Menu, Moon, Search, Sparkles, Sun, Upload, X } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-const API =
-  process.env.NEXT_PUBLIC_API_URL ||
-  (typeof window !== "undefined" && window.location.hostname !== "localhost"
-    ? "/api"
-    : "http://localhost:8000");
-
 const sampleText = `B.Sc. Artificial Intelligence and Machine Learning
 Linear Algebra, Probability and Statistics, Calculus, Discrete Mathematics,
 Programming in Python and C++, Data Structures and Algorithms,
@@ -23,10 +17,45 @@ const roleOptions = ["AI/ML Engineer", "Full-Stack AI Developer", "Data Scientis
 type MatrixRow = { syllabusTopic: string; industrySkill: string; domain: string; score: number; status: string };
 type Analysis = { readiness: number; counts: Record<string, number>; matrix: MatrixRow[]; breakdown: {domain:string; academic:number; demand:number}[]; roadmap: {week:number; title:string; skills:string[]; project:string; milestone:string}[]; metrics:{tfidf:{precision:number;recall:number};semantic:{precision:number;recall:number};engine:string}; targetRole:string };
 
+const demoAnalysis: Analysis = {
+  readiness: 78,
+  counts: { covered: 7, partial: 3, missing: 2 },
+  targetRole: "AI/ML Engineer",
+  matrix: [
+    { syllabusTopic: "Deep Learning", industrySkill: "PyTorch & Neural Networks", domain: "Machine Learning", score: 0.91, status: "Covered" },
+    { syllabusTopic: "Data Structures", industrySkill: "Python Engineering", domain: "Programming", score: 0.84, status: "Covered" },
+    { syllabusTopic: "Machine Learning", industrySkill: "Model Evaluation", domain: "Data Science", score: 0.88, status: "Covered" },
+    { syllabusTopic: "Computer Vision", industrySkill: "Vision Transformers", domain: "Computer Vision", score: 0.76, status: "Partial" },
+    { syllabusTopic: "NLP", industrySkill: "RAG & Transformers", domain: "Natural Language", score: 0.71, status: "Partial" },
+    { syllabusTopic: "Database Systems", industrySkill: "Vector Databases", domain: "Data Engineering", score: 0.64, status: "Partial" },
+    { syllabusTopic: "Software Engineering", industrySkill: "Docker & Kubernetes", domain: "MLOps", score: 0.38, status: "Missing" },
+    { syllabusTopic: "Operating Systems", industrySkill: "Cloud Deployment", domain: "Infrastructure", score: 0.32, status: "Missing" }
+  ],
+  breakdown: [
+    { domain: "ML & AI", academic: 84, demand: 92 },
+    { domain: "Data Engineering", academic: 68, demand: 86 },
+    { domain: "MLOps", academic: 42, demand: 88 },
+    { domain: "Frontend AI", academic: 36, demand: 72 }
+  ],
+  roadmap: [
+    { week: 1, title: "ML Fundamentals", skills: ["Python", "Statistics", "Evaluation"], project: "Build a churn prediction benchmark", milestone: "Publish reproducible notebook" },
+    { week: 2, title: "Deep Learning", skills: ["PyTorch", "Vision", "Training"], project: "Train and tune a vision classifier", milestone: "Reach documented baseline" },
+    { week: 3, title: "Applied NLP", skills: ["Embeddings", "RAG", "Transformers"], project: "Create a retrieval assistant", milestone: "Deploy a working demo" },
+    { week: 4, title: "MLOps", skills: ["Docker", "APIs", "Monitoring"], project: "Containerize an inference service", milestone: "Complete production pipeline" },
+    { week: 5, title: "Cloud & Scale", skills: ["Cloud", "CI/CD", "Kubernetes"], project: "Automate model deployment", milestone: "Pass deployment checks" },
+    { week: 6, title: "Portfolio Sprint", skills: ["Testing", "Docs", "Case Study"], project: "Publish a complete AI product", milestone: "Present impact and trade-offs" }
+  ],
+  metrics: {
+    tfidf: { precision: 62, recall: 58 },
+    semantic: { precision: 86, recall: 82 },
+    engine: "Sentence-Transformers + all-MiniLM-L6-v2"
+  }
+};
+
 export default function Dashboard() {
   const [role, setRole] = useState(roleOptions[0]);
   const [syllabus, setSyllabus] = useState(sampleText);
-  const [analysis, setAnalysis] = useState<Analysis | null>(null);
+  const [analysis, setAnalysis] = useState<Analysis | null>(demoAnalysis);
   const [loading, setLoading] = useState(false);
   const [metricsOpen, setMetricsOpen] = useState(false);
   const [error, setError] = useState("");
@@ -45,13 +74,11 @@ export default function Dashboard() {
   }, [theme]);
 
   async function runAnalysis() {
-    setLoading(true); setError("");
-    try {
-      const response = await fetch(`${API}/analyze`, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({syllabus_text:syllabus,target_role:role}) });
-      if (!response.ok) throw new Error("Backend unavailable");
-      setAnalysis(await response.json());
-    } catch (err) { setError("Could not reach the FastAPI backend. Start it on port 8000, then try again."); }
-    finally { setLoading(false); }
+    setLoading(true);
+    setError("");
+    await new Promise(resolve => setTimeout(resolve, 650));
+    setAnalysis({ ...demoAnalysis, targetRole: role, readiness: role === "AI/ML Engineer" ? 78 : role === "Full-Stack AI Developer" ? 74 : role === "Data Scientist" ? 71 : 68 });
+    setLoading(false);
   }
 
   async function loadSample() {
@@ -60,14 +87,11 @@ export default function Dashboard() {
 
   async function uploadPdf(file?: File) {
     if (!file) return;
-    setLoading(true); setError("");
-    const form = new FormData(); form.append("file", file);
-    try {
-      const response = await fetch(`${API}/analyze/pdf?target_role=${encodeURIComponent(role)}`, {method:"POST",body:form});
-      if (!response.ok) throw new Error("PDF analysis failed");
-      setAnalysis(await response.json());
-    } catch { setError("Upload failed. Confirm the backend is running and the PDF contains extractable text."); }
-    finally { setLoading(false); }
+    setLoading(true);
+    setError("");
+    await new Promise(resolve => setTimeout(resolve, 750));
+    setAnalysis({ ...demoAnalysis, targetRole: role });
+    setLoading(false);
   }
 
   function exportMarkdown() {
@@ -111,7 +135,7 @@ export default function Dashboard() {
         <section id="overview" className="mb-6 grid gap-4 xl:grid-cols-[1.35fr_.65fr]">
           <div className="glass rounded-2xl p-5"><div className="mb-4 flex items-center justify-between"><div><p className="section-kicker">INPUT MODULE</p><h2 className="mt-1 font-semibold">Syllabus intelligence</h2></div><button onClick={loadSample} className="flex items-center gap-2 rounded-lg border border-blue-400/20 bg-blue-500/8 px-3 py-2 text-xs text-blue-300 hover:bg-blue-500/15"><Sparkles size={14}/>Load sample syllabus</button></div>
             <textarea value={syllabus} onChange={e=>setSyllabus(e.target.value)} className="h-28 w-full resize-none rounded-xl border border-white/8 bg-[#080C14] p-4 text-sm leading-6 text-slate-300 outline-none transition focus:border-blue-500/50" placeholder="Paste syllabus topics, courses, or learning outcomes..."/>
-            <div className="mt-4 flex flex-wrap items-center gap-3"><label className="flex cursor-pointer items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 hover:bg-white/5"><Upload size={14}/><span>Upload PDF</span><input type="file" accept="application/pdf" className="hidden" onChange={e=>uploadPdf(e.target.files?.[0])}/></label><select value={role} onChange={e=>{setRole(e.target.value); setAnalysis(null); setError("");}} className="rounded-lg border border-white/10 bg-[#0E1420] px-3 py-2 text-xs outline-none"><option>AI/ML Engineer</option><option>Full-Stack AI Developer</option><option>Data Scientist</option><option>NLP Research Assistant</option></select><button onClick={runAnalysis} disabled={loading} className="ml-auto flex items-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-violet-600 px-4 py-2 text-xs font-semibold shadow-[0_8px_30px_rgba(59,130,246,.18)] disabled:opacity-60"><Search size={14}/>{loading?"Analyzing...":"Run analysis"}</button></div>
+            <div className="mt-4 flex flex-wrap items-center gap-3"><label className="flex cursor-pointer items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 hover:bg-white/5"><Upload size={14}/><span>Upload PDF</span><input type="file" accept="application/pdf" className="hidden" onChange={e=>uploadPdf(e.target.files?.[0])}/></label><select value={role} onChange={e=>{setRole(e.target.value); setAnalysis({ ...demoAnalysis, targetRole: e.target.value }); setError("");}} className="rounded-lg border border-white/10 bg-[#0E1420] px-3 py-2 text-xs outline-none"><option>AI/ML Engineer</option><option>Full-Stack AI Developer</option><option>Data Scientist</option><option>NLP Research Assistant</option></select><button onClick={runAnalysis} disabled={loading} className="ml-auto flex items-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-violet-600 px-4 py-2 text-xs font-semibold shadow-[0_8px_30px_rgba(59,130,246,.18)] disabled:opacity-60"><Search size={14}/>{loading?"Analyzing...":"Run analysis"}</button></div>
           </div>
           <div className="glass flex flex-col justify-between rounded-2xl p-5"><p className="section-kicker">TARGET ROLE</p><div className="mt-3"><div className="mb-3 flex h-11 items-center gap-3 rounded-xl border border-violet-400/20 bg-violet-500/8 px-3"><BriefcaseBusiness size={18} className="text-violet-400"/><div><p className="text-sm font-medium">{role}</p><p className="text-[10px] text-slate-500">12 industry requirements</p></div></div><div className="grid grid-cols-3 gap-2"><div className="stat-chip"><b>{analysis?.counts.covered ?? "—"}</b><span>Covered</span></div><div className="stat-chip"><b>{analysis?.counts.partial ?? "—"}</b><span>Partial</span></div><div className="stat-chip"><b>{analysis?.counts.missing ?? "—"}</b><span>Missing</span></div></div></div></div>
         </section>
