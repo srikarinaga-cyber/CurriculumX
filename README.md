@@ -23,3 +23,7 @@ uvicorn main:app --reload --port 8000
 ```
 
 Open http://localhost:3000. The sample syllabus and analysis work through the local FastAPI API.
+
+## Live demo
+
+https://curriculumx.vercel.app
